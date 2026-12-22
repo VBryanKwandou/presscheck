@@ -1,0 +1,17 @@
+node_modules/
+.next/
+.vercel/
+out/
+.env
+.env.*
+!.env.example
+*.mp3
+*.flac
+*.wav
+*.log
+.DS_Store
+Thumbs.db
+next-env.d.ts
+*.tsbuildinfo
+
+.vercel
