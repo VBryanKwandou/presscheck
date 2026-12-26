@@ -720,7 +720,7 @@ export function AudioStudio({ t }: AudioStudioProps) {
                             {srcRule.actual}
                           </td>
                           <td className="font-mono-tabular px-3 py-2.5 text-right text-[var(--ink)]">
-                            {outRule ? outRule.actual : "—"}
+                            {outRule ? outRule.actual : t.audio.status.pending}
                           </td>
                           <td className="font-mono-tabular px-3 py-2.5 text-right text-[var(--ink-muted)]">
                             {srcRule.target}

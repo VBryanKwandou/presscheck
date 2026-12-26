@@ -232,6 +232,48 @@ export interface Dictionary {
   footer: {
     localNotice: string;
   };
+  landing: {
+    nav: {
+      studio: string;
+      batch: string;
+      artwork: string;
+      spec: string;
+      github: string;
+    };
+    hero: {
+      eyebrow: string;
+      title: string;
+      lead: string;
+      primaryCta: string;
+      secondaryCta: string;
+      tonePlay: string;
+      toneStop: string;
+      toneHint: string;
+    };
+    capabilities: {
+      heading: string;
+      cols: {
+        module: string;
+        spec: string;
+        detail: string;
+      };
+      rows: Array<{ module: string; spec: string; detail: string }>;
+    };
+    workspaces: {
+      heading: string;
+      rows: Array<{ index: string; title: string; summary: string; href: string }>;
+    };
+    chain: {
+      heading: string;
+      steps: string[];
+    };
+    privacy: {
+      heading: string;
+      body: string;
+      headersLabel: string;
+      repoCta: string;
+    };
+  };
 }
 
 export const DICTIONARY: Record<Locale, Dictionary> = {
@@ -491,6 +533,111 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
     footer: {
       localNotice: "All audio decoding, resampling, and FLAC/MP3 encoding run locally inside your browser.",
     },
+    landing: {
+      nav: {
+        studio: "Studio",
+        batch: "Batch",
+        artwork: "Artwork",
+        spec: "Spec",
+        github: "GitHub",
+      },
+      hero: {
+        eyebrow: "LOCAL BROWSER AUDIO WORKSTATION",
+        title: "Edit multi-track audio and ship clean RouteNote masters.",
+        lead: "Decode, inspect, mix, denoise, and encode 16-bit 44.1 kHz FLAC, 320 kbps CBR MP3, and 24-bit WAV strictly inside browser memory. Zero files leave your device.",
+        primaryCta: "Open studio",
+        secondaryCta: "Read spec",
+        tonePlay: "Play test tone",
+        toneStop: "Stop tone",
+        toneHint: "Generates a clean 440 Hz A-major reference chord locally via Web Audio API.",
+      },
+      capabilities: {
+        heading: "Measured engine specifications",
+        cols: {
+          module: "Module",
+          spec: "Output / Standard",
+          detail: "Notes",
+        },
+        rows: [
+          {
+            module: "FLAC encoder",
+            spec: "16-bit / 44.1 kHz stereo",
+            detail: "RFC 9639 frames, CRC-8/16, PCM MD5, 0 metadata blocks",
+          },
+          {
+            module: "MP3 encoder",
+            spec: "320 kbps CBR / 44.1 kHz",
+            detail: "Stereo frames, zero ID3v1/v2 headers, zero Xing VBR tag",
+          },
+          {
+            module: "WAV encoder",
+            spec: "16 / 24-bit PCM, 32-bit float",
+            detail: "44.1, 48, and 96 kHz Broadcast RIFF with TPDF dither",
+          },
+          {
+            module: "Loudness meter",
+            spec: "ITU-R BS.1770-4 LUFS",
+            detail: "Two-stage K-weighting, -70 LUFS absolute and -10 LU relative gate",
+          },
+          {
+            module: "Spectral denoise",
+            spec: "2048-pt STFT overlap-add",
+            detail: "Profile capture from quiet selection, Hann window synthesis",
+          },
+          {
+            module: "Cover art tool",
+            spec: "3000 x 3000 sRGB JPG",
+            detail: "EXIF removed on export, live 25 MB limit verification",
+          },
+        ],
+      },
+      workspaces: {
+        heading: "Four workspaces, one local runtime",
+        rows: [
+          {
+            index: "01",
+            title: "Studio DAW",
+            summary: "Waveform and spectrogram editor, 10-band ISO EQ, compressor, brickwall limiter, noise gate, multi-track mixer, and mic recording.",
+            href: "/studio?tab=daw",
+          },
+          {
+            index: "02",
+            title: "Batch Pre-Flight",
+            summary: "Audit MP3/FLAC/WAV headers for sample rate, bitrate, silence over 8.0 s, embedded covers, and Suno tags before re-rendering.",
+            href: "/studio?tab=audio",
+          },
+          {
+            index: "03",
+            title: "Artwork 3000 x 3000",
+            summary: "Inspect source resolution, crop or letterbox to 1:1 square, and export a clean sRGB JPEG under 25 MB.",
+            href: "/studio?tab=artwork",
+          },
+          {
+            index: "04",
+            title: "Spec & Local FFmpeg CLI",
+            summary: "Reference matrix for RouteNote submission plus the exact 28-bit SoX linear-phase command for large local folders.",
+            href: "/studio?tab=spec",
+          },
+        ],
+      },
+      chain: {
+        heading: "Signal chain",
+        steps: [
+          "01 Input",
+          "02 Inspect",
+          "03 DSP rack",
+          "04 Dither & encode",
+          "05 Verify 0 tags",
+          "06 Save local",
+        ],
+      },
+      privacy: {
+        heading: "Local execution and open source",
+        body: "Audio buffers, microphone takes, and artwork pixels stay in memory on this machine. No upload endpoint exists. Language detects automatically from edge country headers with manual EN / ID override.",
+        headersLabel: "HTTP headers: X-Content-Type-Options nosniff, X-Frame-Options DENY, Permissions-Policy microphone=(self)",
+        repoCta: "Inspect source on GitHub",
+      },
+    },
   },
   id: {
     appName: "Presscheck",
@@ -747,6 +894,111 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
     },
     footer: {
       localNotice: "Pembacaan audio, resampling, dan enkoding FLAC/MP3 berjalan lokal di browser Anda.",
+    },
+    landing: {
+      nav: {
+        studio: "Studio",
+        batch: "Batch",
+        artwork: "Sampul",
+        spec: "Aturan",
+        github: "GitHub",
+      },
+      hero: {
+        eyebrow: "WORKSTATION AUDIO LOKAL DI BROWSER",
+        title: "Sunting audio multi-track dan ekspor master bersih siap RouteNote.",
+        lead: "Baca, periksa, campur, bersihkan derau, dan ekspor FLAC 16-bit 44,1 kHz, MP3 320 kbps CBR, serta WAV 24-bit langsung di memori browser. Tidak ada file yang dikirim ke server.",
+        primaryCta: "Buka studio",
+        secondaryCta: "Lihat aturan",
+        tonePlay: "Putar nada uji",
+        toneStop: "Hentikan nada",
+        toneHint: "Menghasilkan akor referensi A-mayor 440 Hz lokal melalui Web Audio API.",
+      },
+      capabilities: {
+        heading: "Spesifikasi mesin terukur",
+        cols: {
+          module: "Modul",
+          spec: "Keluaran / Standar",
+          detail: "Catatan",
+        },
+        rows: [
+          {
+            module: "Encoder FLAC",
+            spec: "16-bit / 44,1 kHz stereo",
+            detail: "Frame RFC 9639, CRC-8/16, MD5 PCM, 0 blok metadata",
+          },
+          {
+            module: "Encoder MP3",
+            spec: "320 kbps CBR / 44,1 kHz",
+            detail: "Frame stereo, tanpa header ID3v1/v2, tanpa tag Xing VBR",
+          },
+          {
+            module: "Encoder WAV",
+            spec: "16 / 24-bit PCM, 32-bit float",
+            detail: "RIFF 44,1, 48, dan 96 kHz dengan dither TPDF",
+          },
+          {
+            module: "Meter loudness",
+            spec: "ITU-R BS.1770-4 LUFS",
+            detail: "Filter K-weighting dua tahap, gate absolut -70 LUFS dan relatif -10 LU",
+          },
+          {
+            module: "Reduksi derau",
+            spec: "STFT 2048-pt overlap-add",
+            detail: "Tangkap profil dari blok senyap, sintesis jendela Hann",
+          },
+          {
+            module: "Alat sampul",
+            spec: "3000 x 3000 sRGB JPG",
+            detail: "EXIF dibuang saat ekspor, cek batas ukuran 25 MB",
+          },
+        ],
+      },
+      workspaces: {
+        heading: "Empat ruang kerja dalam satu runtime lokal",
+        rows: [
+          {
+            index: "01",
+            title: "Studio DAW",
+            summary: "Editor waveform dan spektrogram, EQ ISO 10-band, kompresor, limiter puncak, noise gate, mixer multi-track, serta rekam mikrofon.",
+            href: "/studio?tab=daw",
+          },
+          {
+            index: "02",
+            title: "Batch Pre-Flight",
+            summary: "Periksa header MP3/FLAC/WAV untuk sample rate, bitrate, jeda diam di atas 8,0 dtk, sampul tertanam, dan tag Suno sebelum render ulang.",
+            href: "/studio?tab=audio",
+          },
+          {
+            index: "03",
+            title: "Sampul 3000 x 3000",
+            summary: "Periksa resolusi gambar sumber, potong tengah atau bingkai putih 1:1, lalu ekspor JPEG sRGB bersih di bawah 25 MB.",
+            href: "/studio?tab=artwork",
+          },
+          {
+            index: "04",
+            title: "Aturan & FFmpeg CLI Lokal",
+            summary: "Daftar syarat unggah RouteNote beserta perintah SoX fase-linear 28-bit untuk memproses folder besar di komputer.",
+            href: "/studio?tab=spec",
+          },
+        ],
+      },
+      chain: {
+        heading: "Rantai sinyal",
+        steps: [
+          "01 Input",
+          "02 Inspeksi",
+          "03 Rak DSP",
+          "04 Dither & enkoding",
+          "05 Verifikasi 0 tag",
+          "06 Simpan lokal",
+        ],
+      },
+      privacy: {
+        heading: "Eksekusi lokal dan kode terbuka",
+        body: "Buffer audio, rekaman mikrofon, dan piksel sampul tetap berada di memori perangkat ini. Tidak ada endpoint unggahan file. Bahasa terdeteksi otomatis dari header negara dengan pilihan manual EN / ID.",
+        headersLabel: "Header HTTP: X-Content-Type-Options nosniff, X-Frame-Options DENY, Permissions-Policy microphone=(self)",
+        repoCta: "Lihat kode di GitHub",
+      },
     },
   },
 };

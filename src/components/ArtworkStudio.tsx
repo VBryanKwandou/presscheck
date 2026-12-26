@@ -225,7 +225,7 @@ export function ArtworkStudio({ t }: ArtworkStudioProps) {
                     <dd className="font-mono-tabular text-[var(--ink)]">
                       {exported
                         ? `${(exported.bytes / (1024 * 1024)).toFixed(2)} MB`
-                        : "—"}
+                        : "0.00 MB"}
                     </dd>
                   </div>
                   <div className="flex justify-between py-2">

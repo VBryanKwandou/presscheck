@@ -225,19 +225,19 @@ export function MeterBridge({
         <div>
           <dt className="text-[var(--ink-muted)]">LUFS</dt>
           <dd className="font-mono-tabular font-semibold text-[var(--ink)]">
-            {stats.lufs <= -100 ? "—" : `${stats.lufs.toFixed(1)}`}
+            {stats.lufs <= -100 ? "-inf" : `${stats.lufs.toFixed(1)}`}
           </dd>
         </div>
         <div>
           <dt className="text-[var(--ink-muted)]">Peak</dt>
           <dd className="font-mono-tabular font-semibold text-[var(--ink)]">
-            {stats.peakDb <= -100 ? "—" : `${stats.peakDb.toFixed(1)} dB`}
+            {stats.peakDb <= -100 ? "-inf" : `${stats.peakDb.toFixed(1)} dB`}
           </dd>
         </div>
         <div>
           <dt className="text-[var(--ink-muted)]">RMS</dt>
           <dd className="font-mono-tabular font-semibold text-[var(--ink)]">
-            {stats.rmsDb <= -100 ? "—" : `${stats.rmsDb.toFixed(1)} dB`}
+            {stats.rmsDb <= -100 ? "-inf" : `${stats.rmsDb.toFixed(1)} dB`}
           </dd>
         </div>
         <div>

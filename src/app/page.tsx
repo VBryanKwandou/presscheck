@@ -1,5 +1,5 @@
-import { StudioShell } from "@/components/StudioShell";
+import { LandingPage } from "@/components/LandingPage";
 
 export default function HomePage() {
-  return <StudioShell />;
+  return <LandingPage />;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { AudioLines, BookOpen, ImageIcon, Moon, SlidersHorizontal, Sun } from "lucide-react";
 import { DICTIONARY, Locale } from "@/lib/i18n";
 import { PresscheckLogo } from "./PresscheckLogo";
@@ -17,6 +18,17 @@ export function StudioShell() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const reqTab = params.get("tab");
+    if (
+      reqTab === "daw" ||
+      reqTab === "audio" ||
+      reqTab === "artwork" ||
+      reqTab === "spec"
+    ) {
+      setTab(reqTab);
+    }
+
     const savedTheme = localStorage.getItem("presscheck_theme");
     if (savedTheme === "dark" || savedTheme === "light") {
       setTheme(savedTheme);
@@ -66,7 +78,9 @@ export function StudioShell() {
       <header className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface)]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-6">
-            <PresscheckLogo />
+            <Link href="/" className="focus-ring rounded-[var(--radius-control)]">
+              <PresscheckLogo />
+            </Link>
             <nav
               aria-label="Primary"
               className="hidden items-center gap-1 sm:flex"

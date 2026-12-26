@@ -10,7 +10,7 @@ Browser-native Audacity-class audio workstation, RouteNote pre-flight mastering 
 
 ### Overview
 
-Presscheck runs a full multi-track waveform editor, spectral analyzer, mastering DSP rack, RouteNote compliance checker, and cover art exporter directly inside browser memory with zero server uploads.
+Presscheck serves an interactive studio landing page at `/` and a full local audio workstation at `/studio` (`?tab=daw|audio|artwork|spec`). Editing, spectral analysis, mastering DSP, RouteNote compliance checks, and cover art exports run directly inside browser memory with zero server uploads.
 
 ### Capabilities
 
@@ -68,7 +68,7 @@ npm run build
 
 ### Ringkasan
 
-Presscheck menyediakan workstation audio setara Audacity langsung di browser: penyuntingan multi-track, spektrogram STFT, rak DSP mastering lengkap, pemeriksa syarat RouteNote, serta ekspor sampul `3000 x 3000` piksel. Seluruh pemrosesan berjalan lokal di memori browser tanpa mengirim file ke server.
+Presscheck menyediakan halaman utama interaktif di `/` dan workstation audio setara Audacity di `/studio` (`?tab=daw|audio|artwork|spec`): penyuntingan multi-track, spektrogram STFT, rak DSP mastering lengkap, pemeriksa syarat RouteNote, serta ekspor sampul `3000 x 3000` piksel. Seluruh pemrosesan berjalan lokal di memori browser tanpa mengirim file ke server.
 
 ### Fitur Utama
 
