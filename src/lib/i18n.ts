@@ -46,10 +46,38 @@ export interface Dictionary {
     spectrumTitle: string;
     corrLabel: string;
     clipLabel: string;
+    modeSimple: string;
+    modePro: string;
+    switchToPro: string;
+    compareEdited: string;
+    compareOriginal: string;
+    addMarker: string;
+    markersTitle: string;
+    clearMarkers: string;
+    splitTrack: string;
+    quickTrimSilence: string;
+    emptyStep1: string;
+    emptyStep2: string;
+    emptyStep3: string;
+    dropHint: string;
+    bpmLabel: string;
+    keyLabel: string;
+    truePeakLabel: string;
+    lraLabel: string;
+    recipes: {
+      routenote: { label: string; desc: string };
+      streaming: { label: string; desc: string };
+      podcast: { label: string; desc: string };
+      warm_master: { label: string; desc: string };
+      karaoke: { label: string; desc: string };
+      vocal_iso: { label: string; desc: string };
+    };
     tabs: {
+      quick: string;
       edit: string;
       eq: string;
       dynamics: string;
+      space: string;
       noise: string;
       generate: string;
     };
@@ -59,6 +87,8 @@ export interface Dictionary {
       copy: string;
       paste: string;
       duplicate: string;
+      splitAtCursor: string;
+      autoTrimSilence: string;
       silence: string;
       fadeIn: string;
       fadeOut: string;
@@ -70,14 +100,24 @@ export interface Dictionary {
       applyHpf: string;
       applyLpf: string;
       applyDeHum: string;
+      applyDeEss: string;
       applyAmplify: string;
       applyPeakNorm: string;
       applyLufsNorm: string;
       applyComp: string;
+      applyMultiband: string;
       applyLimiter: string;
       applyGate: string;
       captureNoise: string;
       applyNoise: string;
+      vocalRemove: string;
+      vocalIsolate: string;
+      applyReverb: string;
+      applyDelay: string;
+      applySaturation: string;
+      applyChorus: string;
+      applyPitch: string;
+      applyTimeStretch: string;
       applyWidth: string;
       applyPan: string;
       swapChannels: string;
@@ -89,6 +129,9 @@ export interface Dictionary {
       preset: string;
       cutoffHz: string;
       mainsHz: string;
+      deessFreq: string;
+      deessThresh: string;
+      deessRed: string;
       gainDb: string;
       targetDb: string;
       removeDc: string;
@@ -98,10 +141,29 @@ export interface Dictionary {
       attackMs: string;
       releaseMs: string;
       makeupDb: string;
+      mbLowGain: string;
+      mbMidGain: string;
+      mbHighGain: string;
+      mbAmount: string;
       ceilingDb: string;
       holdMs: string;
       floorDb: string;
       strength: string;
+      reverbRoom: string;
+      reverbDamp: string;
+      reverbMix: string;
+      delayMs: string;
+      delayFeedback: string;
+      delayMix: string;
+      delayPingPong: string;
+      satDrive: string;
+      satWarmth: string;
+      satMix: string;
+      chorusRate: string;
+      chorusDepth: string;
+      chorusMix: string;
+      pitchSemitones: string;
+      tempoFactor: string;
       widthPct: string;
       speedFactor: string;
       signalType: string;
@@ -323,11 +385,39 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
       spectrumTitle: "FFT spectrum",
       corrLabel: "Phase",
       clipLabel: "CLIP",
+      modeSimple: "Simple",
+      modePro: "Pro",
+      switchToPro: "Open Pro rack (EQ, Multiband, Reverb, Vocal, Mixer)",
+      compareEdited: "A: Edited",
+      compareOriginal: "B: Original",
+      addMarker: "Marker",
+      markersTitle: "Markers",
+      clearMarkers: "Clear",
+      splitTrack: "Split",
+      quickTrimSilence: "Auto-trim silence",
+      emptyStep1: "1. Drop audio, record mic, or load demo stems.",
+      emptyStep2: "2. Click one recipe in Simple mode or open Pro DSP rack.",
+      emptyStep3: "3. Compare A/B, then export clean FLAC, MP3, or WAV.",
+      dropHint: "Drop MP3, WAV, FLAC, M4A, or OGG files anywhere here.",
+      bpmLabel: "BPM",
+      keyLabel: "Key",
+      truePeakLabel: "True Peak",
+      lraLabel: "LRA",
+      recipes: {
+        routenote: { label: "RouteNote Ready", desc: "Trim >7.5 s edges, HPF 28 Hz, -14 LUFS, -0.5 dBFS ceiling." },
+        streaming: { label: "Streaming -14 LUFS", desc: "3-band glue, light tape warmth, -1.0 dBFS limiter." },
+        podcast: { label: "Voice & Podcast", desc: "HPF 85 Hz, 50 Hz de-hum, de-esser, -16 LUFS." },
+        warm_master: { label: "Warm Master", desc: "Gentle warm EQ, tape drive, 3-band mastering finish." },
+        karaoke: { label: "Vocal Remover", desc: "Band-limited M/S center cancel, keeps bass intact." },
+        vocal_iso: { label: "Vocal Isolator", desc: "STFT center mask with de-esser and peak norm." },
+      },
       tabs: {
-        edit: "Edit",
-        eq: "EQ & Filter",
+        quick: "Quick Master",
+        edit: "Edit & Split",
+        eq: "EQ & De-Ess",
         dynamics: "Dynamics",
-        noise: "Noise & Space",
+        space: "Space & Pitch",
+        noise: "Vocal & Denoise",
         generate: "Generate",
       },
       actions: {
@@ -336,6 +426,8 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
         copy: "Copy",
         paste: "Paste",
         duplicate: "Duplicate",
+        splitAtCursor: "Split at cursor",
+        autoTrimSilence: "Trim edge silence",
         silence: "Silence",
         fadeIn: "Fade in",
         fadeOut: "Fade out",
@@ -347,18 +439,28 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
         applyHpf: "Apply HPF",
         applyLpf: "Apply LPF",
         applyDeHum: "De-hum notch",
+        applyDeEss: "Apply de-esser",
         applyAmplify: "Apply gain",
         applyPeakNorm: "Normalize peak",
         applyLufsNorm: "Normalize LUFS",
         applyComp: "Compress",
+        applyMultiband: "Apply multiband",
         applyLimiter: "Limit peaks",
         applyGate: "Apply gate",
         captureNoise: "Capture noise",
         applyNoise: "Reduce noise",
+        vocalRemove: "Remove vocals",
+        vocalIsolate: "Isolate vocals",
+        applyReverb: "Apply reverb",
+        applyDelay: "Apply delay",
+        applySaturation: "Apply saturation",
+        applyChorus: "Apply chorus",
+        applyPitch: "Shift pitch",
+        applyTimeStretch: "Stretch tempo",
         applyWidth: "Apply width",
         applyPan: "Apply pan",
         swapChannels: "Swap L/R",
-        applySpeed: "Change speed",
+        applySpeed: "Varispeed",
         generateTrack: "Add generated track",
       },
       labels: {
@@ -366,6 +468,9 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
         preset: "Preset",
         cutoffHz: "Cutoff Hz",
         mainsHz: "Mains Hz",
+        deessFreq: "Sibilance Hz",
+        deessThresh: "Thresh dB",
+        deessRed: "Max cut dB",
         gainDb: "Gain dB",
         targetDb: "Target dBFS",
         removeDc: "Remove DC offset",
@@ -375,12 +480,31 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
         attackMs: "Attack ms",
         releaseMs: "Release ms",
         makeupDb: "Makeup dB",
+        mbLowGain: "Low dB",
+        mbMidGain: "Mid dB",
+        mbHighGain: "High dB",
+        mbAmount: "Glue amount",
         ceilingDb: "Ceiling dBFS",
         holdMs: "Hold ms",
         floorDb: "Floor dB",
         strength: "Reduction",
+        reverbRoom: "Room size",
+        reverbDamp: "Damping",
+        reverbMix: "Wet mix",
+        delayMs: "Delay ms",
+        delayFeedback: "Feedback",
+        delayMix: "Wet mix",
+        delayPingPong: "Ping-pong stereo",
+        satDrive: "Drive dB",
+        satWarmth: "Warmth",
+        satMix: "Mix",
+        chorusRate: "Rate Hz",
+        chorusDepth: "Depth ms",
+        chorusMix: "Wet mix",
+        pitchSemitones: "Pitch semitones",
+        tempoFactor: "Tempo (keeps pitch)",
         widthPct: "Stereo width %",
-        speedFactor: "Speed factor",
+        speedFactor: "Varispeed factor",
         signalType: "Waveform",
         durationSec: "Duration s",
         freqHz: "Frequency Hz",
@@ -575,9 +699,14 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
             detail: "44.1, 48, and 96 kHz Broadcast RIFF with TPDF dither",
           },
           {
-            module: "Loudness meter",
-            spec: "ITU-R BS.1770-4 LUFS",
-            detail: "Two-stage K-weighting, -70 LUFS absolute and -10 LU relative gate",
+            module: "Mastering & FX",
+            spec: "3-band MB / WSOLA / Freeverb",
+            detail: "De-esser, vocal isolator/remover, tape drive, chorus, pitch shift",
+          },
+          {
+            module: "Loudness & Key",
+            spec: "ITU-R BS.1770-4 / EBU LRA",
+            detail: "Integrated LUFS, 4x True Peak dBTP, onset BPM, chroma key",
           },
           {
             module: "Spectral denoise",
@@ -585,9 +714,9 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
             detail: "Profile capture from quiet selection, Hann window synthesis",
           },
           {
-            module: "Cover art tool",
-            spec: "3000 x 3000 sRGB JPG",
-            detail: "EXIF removed on export, live 25 MB limit verification",
+            module: "Runtime & compute",
+            spec: "Static export (0 s Vercel)",
+            detail: "100% browser PCM DSP; optional geo check on Cloudflare Workers",
           },
         ],
       },
@@ -633,7 +762,7 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
       },
       privacy: {
         heading: "Local execution and open source",
-        body: "Audio buffers, microphone takes, and artwork pixels stay in memory on this machine. No upload endpoint exists. Language detects automatically from edge country headers with manual EN / ID override.",
+        body: "Audio buffers, microphone takes, and artwork pixels stay in memory on this machine. The web app deploys as pure static files with 0 s/month server compute; country locale detection runs locally with an optional Cloudflare Worker endpoint.",
         headersLabel: "HTTP headers: X-Content-Type-Options nosniff, X-Frame-Options DENY, Permissions-Policy microphone=(self)",
         repoCta: "Inspect source on GitHub",
       },
@@ -685,11 +814,39 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
       spectrumTitle: "Spektrum FFT",
       corrLabel: "Fase",
       clipLabel: "CLIP",
+      modeSimple: "Ringkas",
+      modePro: "Pro",
+      switchToPro: "Buka rak Pro (EQ, Multiband, Reverb, Vokal, Mixer)",
+      compareEdited: "A: Hasil",
+      compareOriginal: "B: Asli",
+      addMarker: "Penanda",
+      markersTitle: "Penanda",
+      clearMarkers: "Bersihkan",
+      splitTrack: "Belah",
+      quickTrimSilence: "Pangkas diam tepi",
+      emptyStep1: "1. Letakkan audio, rekam mic, atau muat demo stem.",
+      emptyStep2: "2. Pilih satu preset di mode Ringkas atau buka rak Pro.",
+      emptyStep3: "3. Bandingkan A/B, lalu ekspor FLAC, MP3, atau WAV bersih.",
+      dropHint: "Letakkan file MP3, WAV, FLAC, M4A, atau OGG di area ini.",
+      bpmLabel: "BPM",
+      keyLabel: "Nada",
+      truePeakLabel: "True Peak",
+      lraLabel: "LRA",
+      recipes: {
+        routenote: { label: "Siap RouteNote", desc: "Potong diam >7,5 dtk, HPF 28 Hz, -14 LUFS, batas -0,5 dBFS." },
+        streaming: { label: "Streaming -14 LUFS", desc: "Multiband 3-jalur, hangat tipis, limiter -1,0 dBFS." },
+        podcast: { label: "Suara & Podcast", desc: "HPF 85 Hz, hapus dengung 50 Hz, de-esser, -16 LUFS." },
+        warm_master: { label: "Warm Master", desc: "EQ hangat halus, saturasi tape, mastering 3-jalur." },
+        karaoke: { label: "Hapus Vokal", desc: "Pembatalan tengah M/S, menjaga bass tetap utuh." },
+        vocal_iso: { label: "Isolasi Vokal", desc: "Masker tengah STFT dengan de-esser dan normalisasi." },
+      },
       tabs: {
-        edit: "Sunting",
-        eq: "EQ & Filter",
+        quick: "Master Cepat",
+        edit: "Sunting & Belah",
+        eq: "EQ & De-Ess",
         dynamics: "Dinamika",
-        noise: "Derau & Ruang",
+        space: "Ruang & Pitch",
+        noise: "Vokal & Derau",
         generate: "Generator",
       },
       actions: {
@@ -698,6 +855,8 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
         copy: "Salin",
         paste: "Tempel",
         duplicate: "Duplikat",
+        splitAtCursor: "Belah di kursor",
+        autoTrimSilence: "Pangkas diam tepi",
         silence: "Bisukan",
         fadeIn: "Fade masuk",
         fadeOut: "Fade keluar",
@@ -709,18 +868,28 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
         applyHpf: "Terapkan HPF",
         applyLpf: "Terapkan LPF",
         applyDeHum: "Hapus dengung",
+        applyDeEss: "Terapkan de-esser",
         applyAmplify: "Terapkan gain",
         applyPeakNorm: "Normalisasi peak",
         applyLufsNorm: "Normalisasi LUFS",
         applyComp: "Kompresor",
+        applyMultiband: "Terapkan multiband",
         applyLimiter: "Limiter puncak",
         applyGate: "Noise gate",
         captureNoise: "Ambil profil derau",
         applyNoise: "Kurangi derau",
+        vocalRemove: "Hapus vokal",
+        vocalIsolate: "Isolasi vokal",
+        applyReverb: "Terapkan reverb",
+        applyDelay: "Terapkan delay",
+        applySaturation: "Terapkan saturasi",
+        applyChorus: "Terapkan chorus",
+        applyPitch: "Geser pitch",
+        applyTimeStretch: "Ubah tempo",
         applyWidth: "Atur lebar",
         applyPan: "Atur pan",
         swapChannels: "Tukar L/R",
-        applySpeed: "Ubah kecepatan",
+        applySpeed: "Varispeed",
         generateTrack: "Buat track sinyal",
       },
       labels: {
@@ -728,6 +897,9 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
         preset: "Preset",
         cutoffHz: "Cut-off Hz",
         mainsHz: "Frekuensi listrik",
+        deessFreq: "Sibilansi Hz",
+        deessThresh: "Ambang dB",
+        deessRed: "Potong maks dB",
         gainDb: "Gain dB",
         targetDb: "Target dBFS",
         removeDc: "Hapus DC offset",
@@ -737,12 +909,31 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
         attackMs: "Attack ms",
         releaseMs: "Release ms",
         makeupDb: "Makeup dB",
+        mbLowGain: "Low dB",
+        mbMidGain: "Mid dB",
+        mbHighGain: "High dB",
+        mbAmount: "Kuat kompresi",
         ceilingDb: "Batas dBFS",
         holdMs: "Hold ms",
         floorDb: "Lantai dB",
         strength: "Reduksi",
+        reverbRoom: "Ukuran ruang",
+        reverbDamp: "Redam tinggi",
+        reverbMix: "Campuran wet",
+        delayMs: "Tunda ms",
+        delayFeedback: "Umpan balik",
+        delayMix: "Campuran wet",
+        delayPingPong: "Ping-pong stereo",
+        satDrive: "Drive dB",
+        satWarmth: "Kehangatan",
+        satMix: "Campuran",
+        chorusRate: "Laju Hz",
+        chorusDepth: "Kedalaman ms",
+        chorusMix: "Campuran wet",
+        pitchSemitones: "Pitch semitone",
+        tempoFactor: "Tempo (pitch tetap)",
         widthPct: "Lebar stereo %",
-        speedFactor: "Faktor cepat",
+        speedFactor: "Faktor varispeed",
         signalType: "Jenis sinyal",
         durationSec: "Durasi detik",
         freqHz: "Frekuensi Hz",
@@ -937,9 +1128,14 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
             detail: "RIFF 44,1, 48, dan 96 kHz dengan dither TPDF",
           },
           {
-            module: "Meter loudness",
-            spec: "ITU-R BS.1770-4 LUFS",
-            detail: "Filter K-weighting dua tahap, gate absolut -70 LUFS dan relatif -10 LU",
+            module: "Mastering & FX",
+            spec: "Multiband 3-jalur / WSOLA / Freeverb",
+            detail: "De-esser, isolasi/hapus vokal, saturasi tape, chorus, geser pitch",
+          },
+          {
+            module: "Loudness & Nada",
+            spec: "ITU-R BS.1770-4 / EBU LRA",
+            detail: "LUFS terpadu, True Peak dBTP 4x, deteksi BPM dan tangga nada",
           },
           {
             module: "Reduksi derau",
@@ -947,9 +1143,9 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
             detail: "Tangkap profil dari blok senyap, sintesis jendela Hann",
           },
           {
-            module: "Alat sampul",
-            spec: "3000 x 3000 sRGB JPG",
-            detail: "EXIF dibuang saat ekspor, cek batas ukuran 25 MB",
+            module: "Runtime & komputasi",
+            spec: "Ekspor statis (0 dtk Vercel)",
+            detail: "100% DSP PCM lokal; deteksi wilayah opsional via Cloudflare Workers",
           },
         ],
       },
@@ -995,7 +1191,7 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
       },
       privacy: {
         heading: "Eksekusi lokal dan kode terbuka",
-        body: "Buffer audio, rekaman mikrofon, dan piksel sampul tetap berada di memori perangkat ini. Tidak ada endpoint unggahan file. Bahasa terdeteksi otomatis dari header negara dengan pilihan manual EN / ID.",
+        body: "Buffer audio, rekaman mikrofon, dan piksel sampul tetap berada di memori perangkat ini. Aplikasi dijalankan sebagai file statis dengan 0 detik komputasi server Vercel; deteksi wilayah bahasa memakai browser lokal dan endpoint Cloudflare Worker.",
         headersLabel: "Header HTTP: X-Content-Type-Options nosniff, X-Frame-Options DENY, Permissions-Policy microphone=(self)",
         repoCta: "Lihat kode di GitHub",
       },

@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import type { AudioStats } from "@/lib/audio-analysis";
+import type { AudioStats, BpmKeyEstimate } from "@/lib/audio-analysis";
 import type { Dictionary } from "@/lib/i18n";
 
 interface MeterBridgeProps {
   t: Dictionary;
   stats: AudioStats;
+  bpmKey?: BpmKeyEstimate;
   sampleRate: number;
   isPlaying: boolean;
   analyserL: AnalyserNode | null;
@@ -20,6 +21,7 @@ function dbToRatio(db: number): number {
 export function MeterBridge({
   t,
   stats,
+  bpmKey,
   sampleRate,
   isPlaying,
   analyserL,
@@ -221,11 +223,23 @@ export function MeterBridge({
       </div>
 
       {/* Numeric Readout Strip */}
-      <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--border)] pt-3 text-xs sm:grid-cols-4 lg:grid-cols-7">
+      <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--border)] pt-3 text-xs sm:grid-cols-5 lg:grid-cols-10">
         <div>
           <dt className="text-[var(--ink-muted)]">LUFS</dt>
           <dd className="font-mono-tabular font-semibold text-[var(--ink)]">
             {stats.lufs <= -100 ? "-inf" : `${stats.lufs.toFixed(1)}`}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[var(--ink-muted)]">{t.daw.truePeakLabel}</dt>
+          <dd className="font-mono-tabular font-semibold text-[var(--ink)]">
+            {stats.truePeakDb <= -100 ? "-inf" : `${stats.truePeakDb.toFixed(1)} dBTP`}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[var(--ink-muted)]">{t.daw.lraLabel}</dt>
+          <dd className="font-mono-tabular font-semibold text-[var(--ink)]">
+            {stats.lraLu.toFixed(1)} LU
           </dd>
         </div>
         <div>
@@ -247,9 +261,15 @@ export function MeterBridge({
           </dd>
         </div>
         <div>
-          <dt className="text-[var(--ink-muted)]">DC Offset</dt>
+          <dt className="text-[var(--ink-muted)]">{t.daw.bpmLabel}</dt>
           <dd className="font-mono-tabular font-semibold text-[var(--ink)]">
-            {Math.max(Math.abs(stats.dcOffsetLeft), Math.abs(stats.dcOffsetRight)).toFixed(4)}
+            {bpmKey?.bpm ? `${bpmKey.bpm}` : "n/a"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[var(--ink-muted)]">{t.daw.keyLabel}</dt>
+          <dd className="font-mono-tabular font-semibold text-[var(--ink)]">
+            {bpmKey?.key ? bpmKey.key : "n/a"}
           </dd>
         </div>
         <div>

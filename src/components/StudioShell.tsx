@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { AudioLines, BookOpen, ImageIcon, Moon, SlidersHorizontal, Sun } from "lucide-react";
 import { DICTIONARY, Locale } from "@/lib/i18n";
+import { detectLocaleLocal, resolveLocaleWithCloudflare } from "@/lib/locale-detect";
 import { PresscheckLogo } from "./PresscheckLogo";
 import { WorkstationStudio } from "./WorkstationStudio";
 import { AudioStudio } from "./AudioStudio";
@@ -41,14 +42,14 @@ export function StudioShell() {
       return;
     }
 
-    fetch("/api/geo", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data && (data.locale === "id" || data.locale === "en")) {
-          setLocale(data.locale);
-        }
-      })
-      .catch(() => {});
+    setLocale(detectLocaleLocal());
+    const controller = new AbortController();
+    resolveLocaleWithCloudflare(controller.signal).then((remote) => {
+      if (remote && !localStorage.getItem("presscheck_locale")) {
+        setLocale(remote);
+      }
+    });
+    return () => controller.abort();
   }, []);
 
   const toggleTheme = () => {

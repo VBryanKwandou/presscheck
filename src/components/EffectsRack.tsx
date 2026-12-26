@@ -6,22 +6,33 @@ import {
   EQ_PRESETS,
   FadeCurve,
   NoiseProfile,
+  QuickRecipeId,
   SignalKind,
 } from "@/lib/dsp-engine";
 import type { Dictionary } from "@/lib/i18n";
 
-type RackTab = "edit" | "eq" | "dynamics" | "noise" | "generate";
+type RackTab =
+  | "quick"
+  | "edit"
+  | "eq"
+  | "dynamics"
+  | "space"
+  | "noise"
+  | "generate";
 
 export interface EffectsRackCallbacks {
   hasTrack: boolean;
   hasSelection: boolean;
   hasClipboard: boolean;
   hasNoiseProfile: boolean;
+  onQuickRecipe: (recipe: QuickRecipeId) => void;
   onTrim: () => void;
   onCut: () => void;
   onCopy: () => void;
   onPaste: () => void;
   onDuplicate: () => void;
+  onSplitAtCursor: () => void;
+  onAutoTrimSilence: () => void;
   onSilence: () => void;
   onFade: (dir: "in" | "out", curve: FadeCurve) => void;
   onReverse: () => void;
@@ -32,6 +43,11 @@ export interface EffectsRackCallbacks {
   onApplyHpf: (freqHz: number) => void;
   onApplyLpf: (freqHz: number) => void;
   onApplyDeHum: (mainsHz: 50 | 60) => void;
+  onApplyDeEss: (params: {
+    freqHz: number;
+    thresholdDb: number;
+    maxReductionDb: number;
+  }) => void;
   onApplyAmplify: (gainDb: number) => void;
   onApplyPeakNorm: (targetDb: number, removeDc: boolean) => void;
   onApplyLufsNorm: (targetLufs: number) => void;
@@ -41,6 +57,12 @@ export interface EffectsRackCallbacks {
     attackMs: number;
     releaseMs: number;
     makeupGainDb: number;
+  }) => void;
+  onApplyMultiband: (params: {
+    lowGainDb: number;
+    midGainDb: number;
+    highGainDb: number;
+    amount: number;
   }) => void;
   onApplyLimiter: (ceilingDb: number) => void;
   onApplyGate: (params: {
@@ -52,6 +74,31 @@ export interface EffectsRackCallbacks {
   }) => void;
   onCaptureNoise: () => NoiseProfile | null;
   onApplyNoise: (strength: number) => void;
+  onVocalRemove: () => void;
+  onVocalIsolate: () => void;
+  onApplyReverb: (params: {
+    roomSize: number;
+    damping: number;
+    wetMix: number;
+  }) => void;
+  onApplyDelay: (params: {
+    delayMs: number;
+    feedback: number;
+    pingPong: boolean;
+    wetMix: number;
+  }) => void;
+  onApplySaturation: (params: {
+    driveDb: number;
+    warmth: number;
+    mix: number;
+  }) => void;
+  onApplyChorus: (params: {
+    rateHz: number;
+    depthMs: number;
+    wetMix: number;
+  }) => void;
+  onApplyPitch: (semitones: number) => void;
+  onApplyTimeStretch: (tempoFactor: number) => void;
   onApplyWidth: (widthPct: number) => void;
   onApplyPan: (pan: number) => void;
   onSwapChannels: () => void;
@@ -72,20 +119,32 @@ function formatBand(hz: number): string {
   return hz >= 1000 ? `${hz / 1000}k` : `${hz}`;
 }
 
+const RECIPE_ORDER: QuickRecipeId[] = [
+  "routenote",
+  "streaming",
+  "podcast",
+  "warm_master",
+  "karaoke",
+  "vocal_iso",
+];
+
 export function EffectsRack(props: EffectsRackProps) {
   const { t, hasTrack, hasSelection, hasClipboard, hasNoiseProfile } = props;
-  const [tab, setTab] = useState<RackTab>("edit");
+  const [tab, setTab] = useState<RackTab>("quick");
 
   // Edit controls
   const [fadeCurve, setFadeCurve] = useState<FadeCurve>("cosine");
 
-  // EQ controls
+  // EQ & De-Esser controls
   const [eqGains, setEqGains] = useState<number[]>(EQ_PRESETS[0].gains.slice());
   const [hpfHz, setHpfHz] = useState(80);
   const [lpfHz, setLpfHz] = useState(16000);
   const [mainsHz, setMainsHz] = useState<50 | 60>(50);
+  const [deessFreq, setDeessFreq] = useState(6500);
+  const [deessThresh, setDeessThresh] = useState(-24);
+  const [deessRed, setDeessRed] = useState(8);
 
-  // Dynamics controls
+  // Dynamics & Multiband controls
   const [ampDb, setAmpDb] = useState(3);
   const [normDb, setNormDb] = useState(-1);
   const [removeDc, setRemoveDc] = useState(true);
@@ -95,15 +154,36 @@ export function EffectsRack(props: EffectsRackProps) {
   const [compAttack, setCompAttack] = useState(10);
   const [compRelease, setCompRelease] = useState(120);
   const [compMakeup, setCompMakeup] = useState(2);
+  const [mbLow, setMbLow] = useState(0);
+  const [mbMid, setMbMid] = useState(0);
+  const [mbHigh, setMbHigh] = useState(0);
+  const [mbAmount, setMbAmount] = useState(0.5);
   const [limitCeiling, setLimitCeiling] = useState(-1);
   const [gateThresh, setGateThresh] = useState(-45);
   const [gateFloor, setGateFloor] = useState(-36);
 
-  // Noise & Space controls
-  const [noiseStrength, setNoiseStrength] = useState(0.65);
+  // Space, FX, Pitch & Time controls
+  const [revRoom, setRevRoom] = useState(0.55);
+  const [revDamp, setRevDamp] = useState(0.45);
+  const [revMix, setRevMix] = useState(0.25);
+  const [delMs, setDelMs] = useState(320);
+  const [delFb, setDelFb] = useState(0.38);
+  const [delMix, setDelMix] = useState(0.25);
+  const [delPingPong, setDelPingPong] = useState(true);
+  const [satDrive, setSatDrive] = useState(4);
+  const [satWarmth, setSatWarmth] = useState(0.4);
+  const [satMix, setSatMix] = useState(0.45);
+  const [chorusRate, setChorusRate] = useState(1.2);
+  const [chorusDepth, setChorusDepth] = useState(3.5);
+  const [chorusMix, setChorusMix] = useState(0.35);
+  const [pitchSt, setPitchSt] = useState(0);
+  const [tempoFactor, setTempoFactor] = useState(1.0);
   const [widthPct, setWidthPct] = useState(100);
   const [panVal, setPanVal] = useState(0);
   const [speedFactor, setSpeedFactor] = useState(1.0);
+
+  // Noise controls
+  const [noiseStrength, setNoiseStrength] = useState(0.65);
 
   // Generator controls
   const [sigKind, setSigKind] = useState<SignalKind>("sine");
@@ -117,9 +197,11 @@ export function EffectsRack(props: EffectsRackProps) {
     "focus-ring interactive-control min-h-[40px] rounded-[var(--radius-control)] bg-[var(--ink)] px-3 text-xs font-medium text-[var(--bg)] disabled:cursor-not-allowed disabled:opacity-40";
 
   const tabs: Array<{ id: RackTab; label: string }> = [
+    { id: "quick", label: t.daw.tabs.quick },
     { id: "edit", label: t.daw.tabs.edit },
     { id: "eq", label: t.daw.tabs.eq },
     { id: "dynamics", label: t.daw.tabs.dynamics },
+    { id: "space", label: t.daw.tabs.space },
     { id: "noise", label: t.daw.tabs.noise },
     { id: "generate", label: t.daw.tabs.generate },
   ];
@@ -144,6 +226,30 @@ export function EffectsRack(props: EffectsRackProps) {
       </div>
 
       <div className="p-4">
+        {tab === "quick" && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {RECIPE_ORDER.map((id) => {
+              const info = t.daw.recipes[id];
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  disabled={!hasTrack}
+                  onClick={() => props.onQuickRecipe(id)}
+                  className="focus-ring interactive-control flex flex-col items-start gap-1 rounded-[var(--radius-inner)] border border-[var(--border)] bg-[var(--bg)] p-3 text-left disabled:cursor-not-allowed disabled:opacity-40 hover:border-[var(--ink)]"
+                >
+                  <span className="text-xs font-semibold text-[var(--ink)]">
+                    {info.label}
+                  </span>
+                  <span className="text-xs text-[var(--ink-muted)]">
+                    {info.desc}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {tab === "edit" && (
           <div className="space-y-4">
             <div className="flex flex-wrap gap-2">
@@ -161,6 +267,12 @@ export function EffectsRack(props: EffectsRackProps) {
               </button>
               <button type="button" disabled={!hasTrack || !hasSelection} onClick={props.onDuplicate} className={btnCls}>
                 {t.daw.actions.duplicate}
+              </button>
+              <button type="button" disabled={!hasTrack} onClick={props.onSplitAtCursor} className={primaryBtnCls}>
+                {t.daw.actions.splitAtCursor}
+              </button>
+              <button type="button" disabled={!hasTrack} onClick={props.onAutoTrimSilence} className={btnCls}>
+                {t.daw.actions.autoTrimSilence}
               </button>
               <button type="button" disabled={!hasTrack} onClick={props.onSilence} className={btnCls}>
                 {t.daw.actions.silence}
@@ -303,6 +415,37 @@ export function EffectsRack(props: EffectsRackProps) {
                 </button>
               </div>
             </div>
+
+            <div className="grid grid-cols-1 gap-3 border-t border-[var(--border)] pt-3 sm:grid-cols-4">
+              <label className="flex flex-col gap-1 text-xs text-[var(--ink-muted)]">
+                <span>{t.daw.labels.deessFreq}</span>
+                <input type="number" min={3000} max={11000} step={250} value={deessFreq} onChange={(e) => setDeessFreq(Number(e.target.value) || 6500)} className="font-mono-tabular rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 text-[var(--ink)]" />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-[var(--ink-muted)]">
+                <span>{t.daw.labels.deessThresh}</span>
+                <input type="number" min={-48} max={0} step={1} value={deessThresh} onChange={(e) => setDeessThresh(Number(e.target.value))} className="font-mono-tabular rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 text-[var(--ink)]" />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-[var(--ink-muted)]">
+                <span>{t.daw.labels.deessRed}</span>
+                <input type="number" min={1} max={18} step={1} value={deessRed} onChange={(e) => setDeessRed(Number(e.target.value))} className="font-mono-tabular rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 text-[var(--ink)]" />
+              </label>
+              <div className="flex items-end">
+                <button
+                  type="button"
+                  disabled={!hasTrack}
+                  onClick={() =>
+                    props.onApplyDeEss({
+                      freqHz: deessFreq,
+                      thresholdDb: deessThresh,
+                      maxReductionDb: deessRed,
+                    })
+                  }
+                  className={`${btnCls} w-full`}
+                >
+                  {t.daw.actions.applyDeEss}
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
@@ -345,6 +488,45 @@ export function EffectsRack(props: EffectsRackProps) {
                 <button type="button" disabled={!hasTrack} onClick={() => props.onApplyLufsNorm(lufsTarget)} className={primaryBtnCls}>
                   {t.daw.actions.applyLufsNorm}
                 </button>
+              </div>
+
+              <div className="space-y-2 border-t border-[var(--border)] pt-3 text-xs">
+                <div className="grid grid-cols-3 gap-2">
+                  <label className="flex flex-col gap-1 text-[var(--ink-muted)]">
+                    <span>{t.daw.labels.mbLowGain}</span>
+                    <input type="number" step="0.5" min={-6} max={6} value={mbLow} onChange={(e) => setMbLow(Number(e.target.value))} className="font-mono-tabular rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-[var(--ink)]" />
+                  </label>
+                  <label className="flex flex-col gap-1 text-[var(--ink-muted)]">
+                    <span>{t.daw.labels.mbMidGain}</span>
+                    <input type="number" step="0.5" min={-6} max={6} value={mbMid} onChange={(e) => setMbMid(Number(e.target.value))} className="font-mono-tabular rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-[var(--ink)]" />
+                  </label>
+                  <label className="flex flex-col gap-1 text-[var(--ink-muted)]">
+                    <span>{t.daw.labels.mbHighGain}</span>
+                    <input type="number" step="0.5" min={-6} max={6} value={mbHigh} onChange={(e) => setMbHigh(Number(e.target.value))} className="font-mono-tabular rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-[var(--ink)]" />
+                  </label>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="flex flex-1 items-center gap-2 text-[var(--ink-muted)]">
+                    <span>{t.daw.labels.mbAmount}</span>
+                    <input type="range" min="0" max="1" step="0.05" value={mbAmount} onChange={(e) => setMbAmount(Number(e.target.value))} className="flex-1 accent-[var(--accent)]" />
+                    <span className="font-mono-tabular w-8 text-right text-[var(--ink)]">{Math.round(mbAmount * 100)}%</span>
+                  </label>
+                  <button
+                    type="button"
+                    disabled={!hasTrack}
+                    onClick={() =>
+                      props.onApplyMultiband({
+                        lowGainDb: mbLow,
+                        midGainDb: mbMid,
+                        highGainDb: mbHigh,
+                        amount: mbAmount,
+                      })
+                    }
+                    className={primaryBtnCls}
+                  >
+                    {t.daw.actions.applyMultiband}
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -430,6 +612,152 @@ export function EffectsRack(props: EffectsRackProps) {
           </div>
         )}
 
+        {tab === "space" && (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="space-y-3 rounded-[var(--radius-inner)] border border-[var(--border)] bg-[var(--bg)] p-3 text-xs">
+              <div className="grid grid-cols-3 gap-2">
+                <label className="flex flex-col gap-1 text-[var(--ink-muted)]">
+                  <span>{t.daw.labels.reverbRoom}</span>
+                  <input type="range" min="0.1" max="0.95" step="0.05" value={revRoom} onChange={(e) => setRevRoom(Number(e.target.value))} className="accent-[var(--accent)]" />
+                </label>
+                <label className="flex flex-col gap-1 text-[var(--ink-muted)]">
+                  <span>{t.daw.labels.reverbDamp}</span>
+                  <input type="range" min="0.1" max="0.95" step="0.05" value={revDamp} onChange={(e) => setRevDamp(Number(e.target.value))} className="accent-[var(--accent)]" />
+                </label>
+                <label className="flex flex-col gap-1 text-[var(--ink-muted)]">
+                  <span>{t.daw.labels.reverbMix}</span>
+                  <input type="range" min="0.05" max="0.9" step="0.05" value={revMix} onChange={(e) => setRevMix(Number(e.target.value))} className="accent-[var(--accent)]" />
+                </label>
+              </div>
+              <button type="button" disabled={!hasTrack} onClick={() => props.onApplyReverb({ roomSize: revRoom, damping: revDamp, wetMix: revMix })} className={`${btnCls} w-full`}>
+                {t.daw.actions.applyReverb}
+              </button>
+
+              <div className="grid grid-cols-3 gap-2 border-t border-[var(--border)] pt-3">
+                <label className="flex flex-col gap-1 text-[var(--ink-muted)]">
+                  <span>{t.daw.labels.delayMs}</span>
+                  <input type="number" min={20} max={1500} step={10} value={delMs} onChange={(e) => setDelMs(Number(e.target.value) || 320)} className="font-mono-tabular rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-[var(--ink)]" />
+                </label>
+                <label className="flex flex-col gap-1 text-[var(--ink-muted)]">
+                  <span>{t.daw.labels.delayFeedback}</span>
+                  <input type="range" min="0" max="0.8" step="0.05" value={delFb} onChange={(e) => setDelFb(Number(e.target.value))} className="mt-2 accent-[var(--accent)]" />
+                </label>
+                <label className="flex flex-col gap-1 text-[var(--ink-muted)]">
+                  <span>{t.daw.labels.delayMix}</span>
+                  <input type="range" min="0.05" max="0.9" step="0.05" value={delMix} onChange={(e) => setDelMix(Number(e.target.value))} className="mt-2 accent-[var(--accent)]" />
+                </label>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <label className="flex items-center gap-1.5 text-[var(--ink-muted)]">
+                  <input type="checkbox" checked={delPingPong} onChange={(e) => setDelPingPong(e.target.checked)} className="accent-[var(--accent)]" />
+                  <span>{t.daw.labels.delayPingPong}</span>
+                </label>
+                <button type="button" disabled={!hasTrack} onClick={() => props.onApplyDelay({ delayMs: delMs, feedback: delFb, pingPong: delPingPong, wetMix: delMix })} className={btnCls}>
+                  {t.daw.actions.applyDelay}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 border-t border-[var(--border)] pt-3">
+                <label className="flex flex-col gap-1 text-[var(--ink-muted)]">
+                  <span>{t.daw.labels.satDrive}</span>
+                  <input type="range" min="0" max="15" step="0.5" value={satDrive} onChange={(e) => setSatDrive(Number(e.target.value))} className="accent-[var(--accent)]" />
+                </label>
+                <label className="flex flex-col gap-1 text-[var(--ink-muted)]">
+                  <span>{t.daw.labels.satWarmth}</span>
+                  <input type="range" min="0" max="1" step="0.05" value={satWarmth} onChange={(e) => setSatWarmth(Number(e.target.value))} className="accent-[var(--accent)]" />
+                </label>
+                <label className="flex flex-col gap-1 text-[var(--ink-muted)]">
+                  <span>{t.daw.labels.satMix}</span>
+                  <input type="range" min="0.05" max="1" step="0.05" value={satMix} onChange={(e) => setSatMix(Number(e.target.value))} className="accent-[var(--accent)]" />
+                </label>
+              </div>
+              <button type="button" disabled={!hasTrack} onClick={() => props.onApplySaturation({ driveDb: satDrive, warmth: satWarmth, mix: satMix })} className={`${btnCls} w-full`}>
+                {t.daw.actions.applySaturation}
+              </button>
+            </div>
+
+            <div className="space-y-3 rounded-[var(--radius-inner)] border border-[var(--border)] bg-[var(--bg)] p-3 text-xs">
+              <div className="grid grid-cols-3 gap-2">
+                <label className="flex flex-col gap-1 text-[var(--ink-muted)]">
+                  <span>{t.daw.labels.chorusRate}</span>
+                  <input type="number" min={0.1} max={5} step={0.1} value={chorusRate} onChange={(e) => setChorusRate(Number(e.target.value) || 1.2)} className="font-mono-tabular rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-[var(--ink)]" />
+                </label>
+                <label className="flex flex-col gap-1 text-[var(--ink-muted)]">
+                  <span>{t.daw.labels.chorusDepth}</span>
+                  <input type="range" min="0.5" max="7" step="0.5" value={chorusDepth} onChange={(e) => setChorusDepth(Number(e.target.value))} className="mt-2 accent-[var(--accent)]" />
+                </label>
+                <label className="flex flex-col gap-1 text-[var(--ink-muted)]">
+                  <span>{t.daw.labels.chorusMix}</span>
+                  <input type="range" min="0.05" max="0.9" step="0.05" value={chorusMix} onChange={(e) => setChorusMix(Number(e.target.value))} className="mt-2 accent-[var(--accent)]" />
+                </label>
+              </div>
+              <button type="button" disabled={!hasTrack} onClick={() => props.onApplyChorus({ rateHz: chorusRate, depthMs: chorusDepth, wetMix: chorusMix })} className={`${btnCls} w-full`}>
+                {t.daw.actions.applyChorus}
+              </button>
+
+              <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
+                <label className="flex flex-1 items-center gap-2 text-[var(--ink-muted)]">
+                  <span>{t.daw.labels.pitchSemitones}</span>
+                  <input type="range" min="-12" max="12" step="1" value={pitchSt} onChange={(e) => setPitchSt(Number(e.target.value))} className="flex-1 accent-[var(--accent)]" />
+                  <span className="font-mono-tabular w-9 text-right text-[var(--ink)]">{pitchSt > 0 ? `+${pitchSt}` : pitchSt}</span>
+                </label>
+                <button type="button" disabled={!hasTrack || pitchSt === 0} onClick={() => props.onApplyPitch(pitchSt)} className={primaryBtnCls}>
+                  {t.daw.actions.applyPitch}
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <label className="flex flex-1 items-center gap-2 text-[var(--ink-muted)]">
+                  <span>{t.daw.labels.tempoFactor}</span>
+                  <input type="range" min="0.5" max="2" step="0.05" value={tempoFactor} onChange={(e) => setTempoFactor(Number(e.target.value))} className="flex-1 accent-[var(--accent)]" />
+                  <span className="font-mono-tabular w-11 text-right text-[var(--ink)]">{tempoFactor.toFixed(2)}x</span>
+                </label>
+                <button type="button" disabled={!hasTrack || tempoFactor === 1} onClick={() => props.onApplyTimeStretch(tempoFactor)} className={primaryBtnCls}>
+                  {t.daw.actions.applyTimeStretch}
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
+                <label className="flex flex-1 items-center gap-2 text-[var(--ink-muted)]">
+                  <span>{t.daw.labels.widthPct}</span>
+                  <input type="range" min="0" max="180" step="5" value={widthPct} onChange={(e) => setWidthPct(Number(e.target.value))} className="flex-1 accent-[var(--accent)]" />
+                  <span className="font-mono-tabular w-10 text-right text-[var(--ink)]">{widthPct}%</span>
+                </label>
+                <button type="button" disabled={!hasTrack} onClick={() => props.onApplyWidth(widthPct)} className={btnCls}>
+                  {t.daw.actions.applyWidth}
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="flex items-center gap-2 text-[var(--ink-muted)]">
+                  <span>{t.daw.pan}</span>
+                  <input type="range" min="-1" max="1" step="0.05" value={panVal} onChange={(e) => setPanVal(Number(e.target.value))} className="w-20 accent-[var(--accent)]" />
+                  <span className="font-mono-tabular w-9 text-right text-[var(--ink)]">{panVal.toFixed(2)}</span>
+                </label>
+                <div className="flex gap-2">
+                  <button type="button" disabled={!hasTrack} onClick={() => props.onApplyPan(panVal)} className={btnCls}>
+                    {t.daw.actions.applyPan}
+                  </button>
+                  <button type="button" disabled={!hasTrack} onClick={props.onSwapChannels} className={btnCls}>
+                    {t.daw.actions.swapChannels}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <label className="flex flex-1 items-center gap-2 text-[var(--ink-muted)]">
+                  <span>{t.daw.labels.speedFactor}</span>
+                  <input type="range" min="0.5" max="2" step="0.05" value={speedFactor} onChange={(e) => setSpeedFactor(Number(e.target.value))} className="flex-1 accent-[var(--accent)]" />
+                  <span className="font-mono-tabular w-11 text-right text-[var(--ink)]">{speedFactor.toFixed(2)}x</span>
+                </label>
+                <button type="button" disabled={!hasTrack} onClick={() => props.onApplySpeed(speedFactor)} className={btnCls}>
+                  {t.daw.actions.applySpeed}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {tab === "noise" && (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="space-y-3 rounded-[var(--radius-inner)] border border-[var(--border)] bg-[var(--bg)] p-3 text-xs">
@@ -452,42 +780,19 @@ export function EffectsRack(props: EffectsRackProps) {
             </div>
 
             <div className="space-y-3 rounded-[var(--radius-inner)] border border-[var(--border)] bg-[var(--bg)] p-3 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <label className="text-[var(--ink-muted)]">
-                  {t.daw.labels.widthPct}: <span className="font-mono-tabular text-[var(--ink)]">{widthPct}%</span>
-                </label>
-                <button type="button" disabled={!hasTrack} onClick={() => props.onApplyWidth(widthPct)} className={btnCls}>
-                  {t.daw.actions.applyWidth}
+              <p className="font-medium text-[var(--ink)]">
+                {t.daw.recipes.karaoke.label} / {t.daw.recipes.vocal_iso.label}
+              </p>
+              <p className="text-[var(--ink-muted)]">
+                {t.daw.recipes.karaoke.desc}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" disabled={!hasTrack} onClick={props.onVocalRemove} className={btnCls}>
+                  {t.daw.actions.vocalRemove}
                 </button>
-              </div>
-              <input type="range" min="0" max="180" step="5" value={widthPct} onChange={(e) => setWidthPct(Number(e.target.value))} className="w-full accent-[var(--accent)]" />
-
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
-                <label className="flex items-center gap-2 text-[var(--ink-muted)]">
-                  <span>{t.daw.pan}</span>
-                  <input type="range" min="-1" max="1" step="0.05" value={panVal} onChange={(e) => setPanVal(Number(e.target.value))} className="w-24 accent-[var(--accent)]" />
-                  <span className="font-mono-tabular w-9 text-right text-[var(--ink)]">{panVal.toFixed(2)}</span>
-                </label>
-                <div className="flex gap-2">
-                  <button type="button" disabled={!hasTrack} onClick={() => props.onApplyPan(panVal)} className={btnCls}>
-                    {t.daw.actions.applyPan}
-                  </button>
-                  <button type="button" disabled={!hasTrack} onClick={props.onSwapChannels} className={btnCls}>
-                    {t.daw.actions.swapChannels}
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
-                <label className="text-[var(--ink-muted)]">
-                  {t.daw.labels.speedFactor}: <span className="font-mono-tabular text-[var(--ink)]">{speedFactor.toFixed(2)}x</span>
-                </label>
-                <div className="flex items-center gap-2">
-                  <input type="range" min="0.5" max="2" step="0.05" value={speedFactor} onChange={(e) => setSpeedFactor(Number(e.target.value))} className="w-24 accent-[var(--accent)]" />
-                  <button type="button" disabled={!hasTrack} onClick={() => props.onApplySpeed(speedFactor)} className={btnCls}>
-                    {t.daw.actions.applySpeed}
-                  </button>
-                </div>
+                <button type="button" disabled={!hasTrack} onClick={props.onVocalIsolate} className={primaryBtnCls}>
+                  {t.daw.actions.vocalIsolate}
+                </button>
               </div>
             </div>
           </div>

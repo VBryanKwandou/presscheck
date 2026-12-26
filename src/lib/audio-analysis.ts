@@ -1,17 +1,26 @@
-// Pure TypeScript FFT, STFT Spectrogram, ITU-R BS.1770-4 LUFS, and stereo audio statistics
+// Pure TypeScript FFT, STFT Spectrogram, ITU-R BS.1770-4 LUFS, True Peak, LRA, BPM/Key detection, and stereo audio statistics
 
 export interface AudioStats {
   peakLeftDb: number;
   peakRightDb: number;
   peakDb: number;
+  truePeakDb: number;
   rmsDb: number;
   lufs: number;
+  lraLu: number;
   crestFactorDb: number;
   dcOffsetLeft: number;
   dcOffsetRight: number;
   correlation: number;
   clippedSamples: number;
   durationSec: number;
+}
+
+export interface BpmKeyEstimate {
+  bpm: number | null;
+  bpmConfidence: number;
+  key: string | null;
+  keyConfidence: number;
 }
 
 export interface SpectrogramData {
@@ -165,7 +174,8 @@ export function computeSpectrogram(
 
   const rawCols = Math.max(1, Math.floor((totalFrames - fftSize) / hopSize) + 1);
   const cols = Math.min(maxCols, rawCols);
-  const stride = cols > 1 && totalFrames > fftSize ? (totalFrames - fftSize) / (cols - 1) : hopSize;
+  const stride =
+    cols > 1 && totalFrames > fftSize ? (totalFrames - fftSize) / (cols - 1) : hopSize;
 
   const win = hannWindow(fftSize);
   const real = new Float64Array(fftSize);
@@ -324,6 +334,277 @@ export function measureIntegratedLufs(
   return Number(Math.max(-120, lufs).toFixed(2));
 }
 
+function catmullRom(y0: number, y1: number, y2: number, y3: number, t: number): number {
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return (
+    0.5 *
+    (2 * y1 +
+      (-y0 + y2) * t +
+      (2 * y0 - 5 * y1 + 4 * y2 - y3) * t2 +
+      (-y0 + 3 * y1 - 3 * y2 + y3) * t3)
+  );
+}
+
+export function measureTruePeakDb(left: Float32Array, right: Float32Array): number {
+  const n = Math.min(left.length, right.length);
+  if (n === 0) return -120;
+
+  let maxPeak = 0;
+  const scanChannel = (ch: Float32Array) => {
+    for (let i = 0; i < n; i++) {
+      const s = Math.abs(ch[i]);
+      if (s > maxPeak) maxPeak = s;
+      if (i + 1 < n) {
+        const y0 = ch[i > 0 ? i - 1 : 0];
+        const y1 = ch[i];
+        const y2 = ch[i + 1];
+        const y3 = ch[i + 2 < n ? i + 2 : n - 1];
+        // 4x oversampling (t = 0.25, 0.5, 0.75) for inter-sample peaks
+        const a = Math.abs(catmullRom(y0, y1, y2, y3, 0.25));
+        const b = Math.abs(catmullRom(y0, y1, y2, y3, 0.5));
+        const c = Math.abs(catmullRom(y0, y1, y2, y3, 0.75));
+        if (a > maxPeak) maxPeak = a;
+        if (b > maxPeak) maxPeak = b;
+        if (c > maxPeak) maxPeak = c;
+      }
+    }
+  };
+
+  scanChannel(left);
+  scanChannel(right);
+
+  if (maxPeak <= 1e-7) return -120;
+  return Number((20 * Math.log10(maxPeak)).toFixed(2));
+}
+
+export function measureDynamicRangeLra(
+  left: Float32Array,
+  right: Float32Array,
+  sampleRate: number
+): number {
+  const n = Math.min(left.length, right.length);
+  if (n === 0 || sampleRate <= 0) return 0;
+
+  const blockSize = Math.round(3.0 * sampleRate);
+  if (n < blockSize) return 0;
+
+  const stepSize = Math.max(1, Math.round(0.5 * sampleRate));
+  const pre = getBs1770PreFilter(sampleRate);
+  const rlb = getBs1770RlbFilter(sampleRate);
+  const kL = applyBiquadDouble(applyBiquadCopy(left, pre), rlb);
+  const kR = applyBiquadDouble(applyBiquadCopy(right, pre), rlb);
+
+  const absGate = Math.pow(10, (-70 + 0.691) / 10);
+  const shortTermsMs: number[] = [];
+
+  for (let start = 0; start + blockSize <= n; start += stepSize) {
+    let sumSq = 0;
+    const end = start + blockSize;
+    for (let i = start; i < end; i++) {
+      sumSq += kL[i] * kL[i] + kR[i] * kR[i];
+    }
+    const ms = sumSq / blockSize;
+    if (ms > absGate) {
+      shortTermsMs.push(ms);
+    }
+  }
+
+  if (shortTermsMs.length < 2) return 0;
+
+  const avgAbs = shortTermsMs.reduce((a, b) => a + b, 0) / shortTermsMs.length;
+  const relThresholdDb = -0.691 + 10 * Math.log10(avgAbs) - 20;
+  const relGate = Math.pow(10, (relThresholdDb + 0.691) / 10);
+
+  const gatedLu = shortTermsMs
+    .filter((ms) => ms > relGate)
+    .map((ms) => -0.691 + 10 * Math.log10(ms))
+    .sort((a, b) => a - b);
+
+  if (gatedLu.length < 2) return 0;
+
+  const p10Idx = Math.floor(0.1 * (gatedLu.length - 1));
+  const p95Idx = Math.min(gatedLu.length - 1, Math.ceil(0.95 * (gatedLu.length - 1)));
+  return Number(Math.max(0, gatedLu[p95Idx] - gatedLu[p10Idx]).toFixed(1));
+}
+
+const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const MAJOR_PROFILE = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
+const MINOR_PROFILE = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+
+function pearsonCorr(a: number[], b: number[]): number {
+  let meanA = 0;
+  let meanB = 0;
+  for (let i = 0; i < 12; i++) {
+    meanA += a[i];
+    meanB += b[i];
+  }
+  meanA /= 12;
+  meanB /= 12;
+  let num = 0;
+  let denA = 0;
+  let denB = 0;
+  for (let i = 0; i < 12; i++) {
+    const da = a[i] - meanA;
+    const db = b[i] - meanB;
+    num += da * db;
+    denA += da * da;
+    denB += db * db;
+  }
+  const denom = Math.sqrt(denA * denB);
+  return denom > 1e-12 ? num / denom : 0;
+}
+
+export function detectBpmAndKey(
+  left: Float32Array,
+  right: Float32Array,
+  sampleRate: number
+): BpmKeyEstimate {
+  const n = Math.min(left.length, right.length);
+  if (n < sampleRate * 1.0 || sampleRate <= 0) {
+    return { bpm: null, bpmConfidence: 0, key: null, keyConfidence: 0 };
+  }
+
+  // BPM Detection via onset flux autocorrelation
+  const winLen = Math.max(1, Math.round(0.02 * sampleRate));
+  const hopLen = Math.max(1, Math.round(0.01 * sampleRate));
+  const hopRate = sampleRate / hopLen;
+  const maxBpmFrames = Math.min(
+    Math.floor((n - winLen) / hopLen) + 1,
+    Math.floor(hopRate * 90)
+  );
+
+  let bpm: number | null = null;
+  let bpmConfidence = 0;
+
+  if (maxBpmFrames > 250) {
+    const rms = new Float32Array(maxBpmFrames);
+    for (let f = 0; f < maxBpmFrames; f++) {
+      const start = f * hopLen;
+      let sumSq = 0;
+      for (let i = 0; i < winLen; i++) {
+        const m = 0.5 * (left[start + i] + right[start + i]);
+        sumSq += m * m;
+      }
+      rms[f] = Math.sqrt(sumSq / winLen);
+    }
+
+    const flux = new Float32Array(maxBpmFrames);
+    let fluxMean = 0;
+    for (let f = 1; f < maxBpmFrames; f++) {
+      const diff = rms[f] - rms[f - 1];
+      const v = diff > 0 ? diff : 0;
+      flux[f] = v;
+      fluxMean += v;
+    }
+    fluxMean /= maxBpmFrames;
+
+    let energy = 0;
+    for (let f = 0; f < maxBpmFrames; f++) {
+      flux[f] -= fluxMean;
+      energy += flux[f] * flux[f];
+    }
+
+    if (energy > 1e-8) {
+      const minLag = Math.max(1, Math.round((hopRate * 60) / 180));
+      const maxLag = Math.min(maxBpmFrames >> 1, Math.round((hopRate * 60) / 60));
+
+      let bestLag = -1;
+      let bestWeighted = 0;
+      let bestRaw = 0;
+
+      for (let lag = minLag; lag <= maxLag; lag++) {
+        let sum = 0;
+        const limit = maxBpmFrames - lag;
+        for (let i = 0; i < limit; i++) {
+          sum += flux[i] * flux[i + lag];
+        }
+        const rawCorr = sum / energy;
+        const candBpm = (hopRate * 60) / lag;
+        // Mild octave preference toward 80-160 BPM
+        const octaveWeight = candBpm >= 80 && candBpm <= 160 ? 1.0 : 0.88;
+        const weighted = rawCorr * octaveWeight;
+        if (weighted > bestWeighted) {
+          bestWeighted = weighted;
+          bestRaw = rawCorr;
+          bestLag = lag;
+        }
+      }
+
+      if (bestLag > 0 && bestRaw >= 0.18) {
+        bpm = Math.round((hopRate * 60) / bestLag);
+        bpmConfidence = Number(Math.max(0, Math.min(1, bestRaw)).toFixed(2));
+      }
+    }
+  }
+
+  // Musical Key Detection via FFT chroma + Krumhansl-Schmuckler profiles
+  const fftSize = 4096;
+  let key: string | null = null;
+  let keyConfidence = 0;
+
+  if (n >= fftSize) {
+    const numFrames = Math.min(60, Math.max(1, Math.floor(n / fftSize)));
+    const stride = numFrames > 1 ? Math.floor((n - fftSize) / (numFrames - 1)) : 0;
+    const win = hannWindow(fftSize);
+    const real = new Float64Array(fftSize);
+    const imag = new Float64Array(fftSize);
+    const chroma = new Array<number>(12).fill(0);
+    const half = fftSize >> 1;
+
+    for (let f = 0; f < numFrames; f++) {
+      const start = f * stride;
+      for (let i = 0; i < fftSize; i++) {
+        const mono = 0.5 * (left[start + i] + right[start + i]);
+        real[i] = mono * win[i];
+        imag[i] = 0;
+      }
+      fftRadix2(real, imag, false);
+
+      for (let k = 1; k < half; k++) {
+        const freq = (k * sampleRate) / fftSize;
+        if (freq < 65 || freq > 3600) continue;
+        const magSq = real[k] * real[k] + imag[k] * imag[k];
+        if (magSq < 1e-10) continue;
+        const midi = 69 + 12 * Math.log2(freq / 440);
+        const pc = ((Math.round(midi) % 12) + 12) % 12;
+        chroma[pc] += magSq;
+      }
+    }
+
+    const totalEnergy = chroma.reduce((a, b) => a + b, 0);
+    if (totalEnergy > 1e-8) {
+      const normChroma = chroma.map((v) => v / totalEnergy);
+      let bestScore = -1;
+      let bestName: string | null = null;
+
+      for (let root = 0; root < 12; root++) {
+        const rotated = new Array<number>(12);
+        for (let i = 0; i < 12; i++) {
+          rotated[i] = normChroma[(i + root) % 12];
+        }
+        const majScore = pearsonCorr(rotated, MAJOR_PROFILE);
+        if (majScore > bestScore) {
+          bestScore = majScore;
+          bestName = `${NOTE_NAMES[root]} major`;
+        }
+        const minScore = pearsonCorr(rotated, MINOR_PROFILE);
+        if (minScore > bestScore) {
+          bestScore = minScore;
+          bestName = `${NOTE_NAMES[root]} minor`;
+        }
+      }
+
+      if (bestName && bestScore > 0.25) {
+        key = bestName;
+        keyConfidence = Number(Math.max(0, Math.min(1, bestScore)).toFixed(2));
+      }
+    }
+  }
+
+  return { bpm, bpmConfidence, key, keyConfidence };
+}
+
 export function measureAudioStats(
   left: Float32Array,
   right: Float32Array,
@@ -335,8 +616,10 @@ export function measureAudioStats(
       peakLeftDb: -120,
       peakRightDb: -120,
       peakDb: -120,
+      truePeakDb: -120,
       rmsDb: -120,
       lufs: -120,
+      lraLu: 0,
       crestFactorDb: 0,
       dcOffsetLeft: 0,
       dcOffsetRight: 0,
@@ -380,13 +663,17 @@ export function measureAudioStats(
   const correlation = denom > 1e-12 ? Math.max(-1, Math.min(1, sumLR / denom)) : 0;
   const crestFactorDb = peak > 1e-7 && rms > 1e-7 ? peakDb - rmsDb : 0;
   const lufs = measureIntegratedLufs(left, right, sampleRate);
+  const truePeakDb = measureTruePeakDb(left, right);
+  const lraLu = measureDynamicRangeLra(left, right, sampleRate);
 
   return {
     peakLeftDb: Number(peakLeftDb.toFixed(2)),
     peakRightDb: Number(peakRightDb.toFixed(2)),
     peakDb: Number(peakDb.toFixed(2)),
+    truePeakDb,
     rmsDb: Number(rmsDb.toFixed(2)),
     lufs,
+    lraLu,
     crestFactorDb: Number(crestFactorDb.toFixed(2)),
     dcOffsetLeft: Number((sumL / n).toFixed(6)),
     dcOffsetRight: Number((sumR / n).toFixed(6)),

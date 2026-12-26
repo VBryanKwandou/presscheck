@@ -8,12 +8,20 @@ import type { Dictionary } from "@/lib/i18n";
 
 export type ViewMode = "waveform" | "spectrogram" | "split";
 
+export interface TimelineMarker {
+  id: string;
+  sec: number;
+  label: string;
+}
+
 interface WaveformCanvasProps {
   t: Dictionary;
   pcm: StereoPcm | null;
   cursorSec: number;
   selection: [number, number] | null; // [startSec, endSec]
   loopEnabled: boolean;
+  markers?: TimelineMarker[];
+  compact?: boolean;
   onCursorChange: (sec: number) => void;
   onSelectionChange: (sel: [number, number] | null) => void;
 }
@@ -32,6 +40,8 @@ export function WaveformCanvas({
   cursorSec,
   selection,
   loopEnabled,
+  markers = [],
+  compact = false,
   onCursorChange,
   onSelectionChange,
 }: WaveformCanvasProps) {
@@ -250,6 +260,30 @@ export function WaveformCanvas({
       }
     }
 
+    // Cue markers
+    if (markers.length > 0) {
+      ctx.font = "10px ui-monospace, monospace";
+      for (const mk of markers) {
+        if (mk.sec < viewStart || mk.sec > viewEnd) continue;
+        const mx = ((mk.sec - viewStart) / Math.max(0.001, visibleDur)) * cssW;
+        ctx.strokeStyle = ink;
+        ctx.globalAlpha = 0.65;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(mx, rulerH);
+        ctx.lineTo(mx, cssH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = ink;
+        ctx.fillRect(mx - 1, 2, Math.max(20, mk.label.length * 6 + 6), 14);
+        ctx.fillStyle = surface;
+        ctx.textAlign = "left";
+        ctx.fillText(mk.label, mx + 3, 12);
+      }
+    }
+
     // Playhead cursor
     if (cursorSec >= viewStart && cursorSec <= viewEnd) {
       const cx = ((cursorSec - viewStart) / Math.max(0.001, visibleDur)) * cssW;
@@ -262,7 +296,7 @@ export function WaveformCanvas({
     }
 
     ctx.restore();
-  }, [pcm, viewMode, spectrogram, viewStart, viewEnd, visibleDur, durationSec, cursorSec, selection, loopEnabled]);
+  }, [pcm, viewMode, spectrogram, viewStart, viewEnd, visibleDur, durationSec, cursorSec, selection, loopEnabled, markers]);
 
   const secFromEvent = (e: React.PointerEvent<HTMLCanvasElement>): number => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -316,33 +350,37 @@ export function WaveformCanvas({
           >
             <ZoomIn size={14} />
           </button>
-          <button
-            type="button"
-            disabled={!pcm}
-            onClick={() => {
-              setZoom(1);
-              setPanRatio(0);
-            }}
-            className="focus-ring min-h-[34px] rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg)] px-2 text-xs font-medium text-[var(--ink)] disabled:opacity-40"
-          >
-            {t.daw.zoomFit}
-          </button>
-          <button
-            type="button"
-            disabled={!pcm || !selection || selection[1] <= selection[0]}
-            onClick={() => {
-              if (!selection || durationSec <= 0) return;
-              const selDur = Math.max(0.05, selection[1] - selection[0]);
-              const nextZoom = Math.min(64, Math.max(1, durationSec / selDur));
-              setZoom(Number(nextZoom.toFixed(1)));
-              const nextVisible = durationSec / nextZoom;
-              const nextMaxStart = Math.max(0.001, durationSec - nextVisible);
-              setPanRatio(Math.max(0, Math.min(1, selection[0] / nextMaxStart)));
-            }}
-            className="focus-ring min-h-[34px] rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg)] px-2 text-xs font-medium text-[var(--ink)] disabled:opacity-40"
-          >
-            {t.daw.zoomSel}
-          </button>
+          {!compact && (
+            <>
+              <button
+                type="button"
+                disabled={!pcm}
+                onClick={() => {
+                  setZoom(1);
+                  setPanRatio(0);
+                }}
+                className="focus-ring min-h-[34px] rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg)] px-2 text-xs font-medium text-[var(--ink)] disabled:opacity-40"
+              >
+                {t.daw.zoomFit}
+              </button>
+              <button
+                type="button"
+                disabled={!pcm || !selection || selection[1] <= selection[0]}
+                onClick={() => {
+                  if (!selection || durationSec <= 0) return;
+                  const selDur = Math.max(0.05, selection[1] - selection[0]);
+                  const nextZoom = Math.min(64, Math.max(1, durationSec / selDur));
+                  setZoom(Number(nextZoom.toFixed(1)));
+                  const nextVisible = durationSec / nextZoom;
+                  const nextMaxStart = Math.max(0.001, durationSec - nextVisible);
+                  setPanRatio(Math.max(0, Math.min(1, selection[0] / nextMaxStart)));
+                }}
+                className="focus-ring min-h-[34px] rounded-[var(--radius-control)] border border-[var(--border)] bg-[var(--bg)] px-2 text-xs font-medium text-[var(--ink)] disabled:opacity-40"
+              >
+                {t.daw.zoomSel}
+              </button>
+            </>
+          )}
         </div>
       </div>
 
