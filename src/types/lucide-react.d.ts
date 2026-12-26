@@ -22,11 +22,23 @@ declare module "lucide-react" {
   export const FileAudio: LucideIcon;
   export const ImageIcon: LucideIcon;
   export const Loader2: LucideIcon;
+  export const Mic: LucideIcon;
   export const Moon: LucideIcon;
   export const Pause: LucideIcon;
   export const Play: LucideIcon;
+  export const Plus: LucideIcon;
+  export const Redo2: LucideIcon;
+  export const Repeat: LucideIcon;
   export const RotateCcw: LucideIcon;
+  export const Scissors: LucideIcon;
+  export const SlidersHorizontal: LucideIcon;
+  export const Square: LucideIcon;
   export const Sun: LucideIcon;
   export const Trash2: LucideIcon;
+  export const Undo2: LucideIcon;
   export const Upload: LucideIcon;
+  export const Volume2: LucideIcon;
+  export const VolumeX: LucideIcon;
+  export const ZoomIn: LucideIcon;
+  export const ZoomOut: LucideIcon;
 }

@@ -6,6 +6,8 @@ import {
 } from "./audio-inspector";
 import { encodeStereo16Flac, floatToInt16Dithered } from "./flac-encoder";
 import { encodeStereo320Mp3 } from "./mp3-encoder";
+import { encodeWav, WavBitDepth } from "./wav-encoder";
+import type { StereoPcm } from "./dsp-engine";
 
 export type OutputTarget = "flac" | "mp3" | "both";
 
@@ -197,5 +199,83 @@ export async function renderCleanMaster(
     mp3Blob,
     mp3Name,
     verifiedAudit,
+  };
+}
+
+export async function resampleStereoPcm(
+  pcm: StereoPcm,
+  targetSampleRate: number
+): Promise<StereoPcm> {
+  if (pcm.sampleRate === targetSampleRate) {
+    return {
+      left: new Float32Array(pcm.left),
+      right: new Float32Array(pcm.right),
+      sampleRate: targetSampleRate,
+    };
+  }
+  const durationSec = pcm.left.length / pcm.sampleRate;
+  const targetFrames = Math.max(1, Math.round(durationSec * targetSampleRate));
+  const offline = new OfflineAudioContext(2, targetFrames, targetSampleRate);
+  const srcBuffer = offline.createBuffer(2, pcm.left.length, pcm.sampleRate);
+  srcBuffer.copyToChannel(new Float32Array(pcm.left), 0);
+  srcBuffer.copyToChannel(new Float32Array(pcm.right), 1);
+
+  const src = offline.createBufferSource();
+  src.buffer = srcBuffer;
+  src.connect(offline.destination);
+  src.start(0);
+  const rendered = await offline.startRendering();
+  return {
+    left: new Float32Array(rendered.getChannelData(0)),
+    right: new Float32Array(rendered.getChannelData(1)),
+    sampleRate: targetSampleRate,
+  };
+}
+
+export type MasterExportFormat = "flac16" | "mp3320" | "wav16" | "wav24" | "wav32";
+
+export async function exportStereoMaster(
+  pcm: StereoPcm,
+  cleanBaseName: string,
+  format: MasterExportFormat,
+  targetSampleRate: number
+): Promise<{ blob: Blob; filename: string; verified: AuditReport }> {
+  const effectiveSr =
+    format === "flac16" || format === "mp3320" ? 44100 : targetSampleRate;
+  const resampled = await resampleStereoPcm(pcm, effectiveSr);
+
+  let bytes: Uint8Array;
+  let mime: string;
+  let ext: string;
+
+  if (format === "flac16") {
+    const { pcmL, pcmR } = floatToInt16Dithered(resampled.left, resampled.right);
+    bytes = encodeStereo16Flac(pcmL, pcmR, 44100);
+    mime = "audio/flac";
+    ext = "flac";
+  } else if (format === "mp3320") {
+    bytes = encodeStereo320Mp3(resampled.left, resampled.right, 44100);
+    mime = "audio/mpeg";
+    ext = "mp3";
+  } else {
+    const bitDepth: WavBitDepth =
+      format === "wav16" ? 16 : format === "wav24" ? 24 : 32;
+    bytes = encodeWav(resampled.left, resampled.right, effectiveSr, bitDepth, false);
+    mime = "audio/wav";
+    ext = "wav";
+  }
+
+  const filename = `${cleanBaseName}.${ext}`;
+  const binaryAudit = inspectBinaryAudio(bytes, filename);
+  const signalAudit = analyzePcmSignal(
+    [resampled.left, resampled.right],
+    effectiveSr
+  );
+  const verified = evaluateRouteNoteAudit(binaryAudit, signalAudit, filename);
+
+  return {
+    blob: new Blob([bytes as unknown as BlobPart], { type: mime }),
+    filename,
+    verified,
   };
 }

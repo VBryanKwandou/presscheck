@@ -1,17 +1,18 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { AudioLines, BookOpen, ImageIcon, Moon, Sun } from "lucide-react";
+import { AudioLines, BookOpen, ImageIcon, Moon, SlidersHorizontal, Sun } from "lucide-react";
 import { DICTIONARY, Locale } from "@/lib/i18n";
 import { PresscheckLogo } from "./PresscheckLogo";
+import { WorkstationStudio } from "./WorkstationStudio";
 import { AudioStudio } from "./AudioStudio";
 import { ArtworkStudio } from "./ArtworkStudio";
 import { SpecReference } from "./SpecReference";
 
-type TabId = "audio" | "artwork" | "spec";
+type TabId = "daw" | "audio" | "artwork" | "spec";
 
 export function StudioShell() {
-  const [tab, setTab] = useState<TabId>("audio");
+  const [tab, setTab] = useState<TabId>("daw");
   const [locale, setLocale] = useState<Locale>("en");
   const [theme, setTheme] = useState<"light" | "dark">("light");
 
@@ -53,6 +54,7 @@ export function StudioShell() {
   const t = DICTIONARY[locale];
 
   const navItems: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
+    { id: "daw", label: t.nav.daw, icon: <SlidersHorizontal size={16} /> },
     { id: "audio", label: t.nav.audio, icon: <AudioLines size={16} /> },
     { id: "artwork", label: t.nav.artwork, icon: <ImageIcon size={16} /> },
     { id: "spec", label: t.nav.spec, icon: <BookOpen size={16} /> },
@@ -133,6 +135,7 @@ export function StudioShell() {
 
       {/* Main Workspace */}
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        {tab === "daw" && <WorkstationStudio t={t} />}
         {tab === "audio" && <AudioStudio t={t} />}
         {tab === "artwork" && <ArtworkStudio t={t} />}
         {tab === "spec" && <SpecReference t={t} />}
@@ -145,7 +148,7 @@ export function StudioShell() {
       {/* Mobile Compact Bottom Navigation (< 640px) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed right-0 bottom-0 left-0 z-30 grid grid-cols-3 border-t border-[var(--border)] bg-[var(--surface)] sm:hidden"
+        className="fixed right-0 bottom-0 left-0 z-30 grid grid-cols-4 border-t border-[var(--border)] bg-[var(--surface)] sm:hidden"
       >
         {navItems.map((item) => (
           <button

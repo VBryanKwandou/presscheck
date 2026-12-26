@@ -4,9 +4,124 @@ export interface Dictionary {
   appName: string;
   tagline: string;
   nav: {
+    daw: string;
     audio: string;
     artwork: string;
     spec: string;
+  };
+  daw: {
+    heading: string;
+    lead: string;
+    loadDemo: string;
+    addTrack: string;
+    record: string;
+    stopRecord: string;
+    play: string;
+    playSel: string;
+    pause: string;
+    stop: string;
+    loop: string;
+    undo: string;
+    redo: string;
+    exportMaster: string;
+    mixRender: string;
+    tracksTitle: string;
+    emptyState: string;
+    mute: string;
+    solo: string;
+    gain: string;
+    pan: string;
+    offset: string;
+    remove: string;
+    viewWaveform: string;
+    viewSpectrogram: string;
+    viewSplit: string;
+    zoomIn: string;
+    zoomOut: string;
+    zoomFit: string;
+    zoomSel: string;
+    selectionLabel: string;
+    historyLabel: string;
+    meterTitle: string;
+    spectrumTitle: string;
+    corrLabel: string;
+    clipLabel: string;
+    tabs: {
+      edit: string;
+      eq: string;
+      dynamics: string;
+      noise: string;
+      generate: string;
+    };
+    actions: {
+      trim: string;
+      cut: string;
+      copy: string;
+      paste: string;
+      duplicate: string;
+      silence: string;
+      fadeIn: string;
+      fadeOut: string;
+      reverse: string;
+      invert: string;
+      declip: string;
+      truncateSilence: string;
+      applyEq: string;
+      applyHpf: string;
+      applyLpf: string;
+      applyDeHum: string;
+      applyAmplify: string;
+      applyPeakNorm: string;
+      applyLufsNorm: string;
+      applyComp: string;
+      applyLimiter: string;
+      applyGate: string;
+      captureNoise: string;
+      applyNoise: string;
+      applyWidth: string;
+      applyPan: string;
+      swapChannels: string;
+      applySpeed: string;
+      generateTrack: string;
+    };
+    labels: {
+      curve: string;
+      preset: string;
+      cutoffHz: string;
+      mainsHz: string;
+      gainDb: string;
+      targetDb: string;
+      removeDc: string;
+      targetLufs: string;
+      thresholdDb: string;
+      ratio: string;
+      attackMs: string;
+      releaseMs: string;
+      makeupDb: string;
+      ceilingDb: string;
+      holdMs: string;
+      floorDb: string;
+      strength: string;
+      widthPct: string;
+      speedFactor: string;
+      signalType: string;
+      durationSec: string;
+      freqHz: string;
+      ampDb: string;
+      exportFormat: string;
+      exportRate: string;
+      exportName: string;
+      download: string;
+      close: string;
+      noiseReady: string;
+      noiseMissing: string;
+    };
+    errors: {
+      micDenied: string;
+      micUnsupported: string;
+      fileTooLarge: string;
+      decodeFailed: string;
+    };
   };
   controls: {
     themeLight: string;
@@ -124,9 +239,124 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
     appName: "Presscheck",
     tagline: "RouteNote audio and cover pre-flight in the browser",
     nav: {
-      audio: "Audio",
+      daw: "Studio DAW",
+      audio: "Batch",
       artwork: "Artwork",
       spec: "Spec",
+    },
+    daw: {
+      heading: "Browser audio workstation",
+      lead: "Edit waveforms, inspect spectrograms, apply EQ, dynamics, spectral noise reduction, and mix multi-track masters locally.",
+      loadDemo: "Load demo stems",
+      addTrack: "Import audio",
+      record: "Record mic",
+      stopRecord: "Stop rec",
+      play: "Play",
+      playSel: "Play sel",
+      pause: "Pause",
+      stop: "Stop",
+      loop: "Loop",
+      undo: "Undo",
+      redo: "Redo",
+      exportMaster: "Export master",
+      mixRender: "Mix down",
+      tracksTitle: "Tracks",
+      emptyState: "No tracks loaded. Import local audio, record microphone input, or load the two-stem demo to begin editing.",
+      mute: "M",
+      solo: "S",
+      gain: "Gain",
+      pan: "Pan",
+      offset: "Start",
+      remove: "Remove",
+      viewWaveform: "Waveform",
+      viewSpectrogram: "Spectrogram",
+      viewSplit: "Split",
+      zoomIn: "Zoom +",
+      zoomOut: "Zoom -",
+      zoomFit: "Fit",
+      zoomSel: "Sel",
+      selectionLabel: "Selection",
+      historyLabel: "History",
+      meterTitle: "Output meters",
+      spectrumTitle: "FFT spectrum",
+      corrLabel: "Phase",
+      clipLabel: "CLIP",
+      tabs: {
+        edit: "Edit",
+        eq: "EQ & Filter",
+        dynamics: "Dynamics",
+        noise: "Noise & Space",
+        generate: "Generate",
+      },
+      actions: {
+        trim: "Trim",
+        cut: "Cut",
+        copy: "Copy",
+        paste: "Paste",
+        duplicate: "Duplicate",
+        silence: "Silence",
+        fadeIn: "Fade in",
+        fadeOut: "Fade out",
+        reverse: "Reverse",
+        invert: "Invert phase",
+        declip: "De-clip",
+        truncateSilence: "Truncate silence",
+        applyEq: "Apply EQ",
+        applyHpf: "Apply HPF",
+        applyLpf: "Apply LPF",
+        applyDeHum: "De-hum notch",
+        applyAmplify: "Apply gain",
+        applyPeakNorm: "Normalize peak",
+        applyLufsNorm: "Normalize LUFS",
+        applyComp: "Compress",
+        applyLimiter: "Limit peaks",
+        applyGate: "Apply gate",
+        captureNoise: "Capture noise",
+        applyNoise: "Reduce noise",
+        applyWidth: "Apply width",
+        applyPan: "Apply pan",
+        swapChannels: "Swap L/R",
+        applySpeed: "Change speed",
+        generateTrack: "Add generated track",
+      },
+      labels: {
+        curve: "Curve",
+        preset: "Preset",
+        cutoffHz: "Cutoff Hz",
+        mainsHz: "Mains Hz",
+        gainDb: "Gain dB",
+        targetDb: "Target dBFS",
+        removeDc: "Remove DC offset",
+        targetLufs: "Target LUFS",
+        thresholdDb: "Threshold dB",
+        ratio: "Ratio",
+        attackMs: "Attack ms",
+        releaseMs: "Release ms",
+        makeupDb: "Makeup dB",
+        ceilingDb: "Ceiling dBFS",
+        holdMs: "Hold ms",
+        floorDb: "Floor dB",
+        strength: "Reduction",
+        widthPct: "Stereo width %",
+        speedFactor: "Speed factor",
+        signalType: "Waveform",
+        durationSec: "Duration s",
+        freqHz: "Frequency Hz",
+        ampDb: "Level dBFS",
+        exportFormat: "Format",
+        exportRate: "Sample rate",
+        exportName: "Filename base",
+        download: "Render & save",
+        close: "Close",
+        noiseReady: "Noise profile captured.",
+        noiseMissing: "Select a quiet noise region and capture profile first.",
+      },
+      errors: {
+        micDenied: "Microphone permission denied. Allow mic access in browser settings.",
+        micUnsupported: "Microphone recording is not available in this browser context.",
+        fileTooLarge: "File exceeds 250 MB browser memory limit.",
+        decodeFailed: "Could not decode this audio file.",
+      },
     },
     controls: {
       themeLight: "Light",
@@ -266,9 +496,124 @@ export const DICTIONARY: Record<Locale, Dictionary> = {
     appName: "Presscheck",
     tagline: "Pemeriksa dan re-render audio RouteNote langsung di browser",
     nav: {
-      audio: "Audio",
+      daw: "Studio DAW",
+      audio: "Batch",
       artwork: "Sampul",
       spec: "Aturan",
+    },
+    daw: {
+      heading: "Workstation audio di browser",
+      lead: "Sunting gelombang suara, periksa spektrogram, atur EQ, dinamika, reduksi derau spektral, dan gabungkan multi-track secara lokal.",
+      loadDemo: "Muat demo stem",
+      addTrack: "Impor audio",
+      record: "Rekam mic",
+      stopRecord: "Henti rekam",
+      play: "Putar",
+      playSel: "Putar blok",
+      pause: "Jeda",
+      stop: "Berhenti",
+      loop: "Ulang",
+      undo: "Batal",
+      redo: "Ulangi",
+      exportMaster: "Ekspor master",
+      mixRender: "Gabung track",
+      tracksTitle: "Track",
+      emptyState: "Belum ada track. Impor audio lokal, rekam mikrofon, atau muat demo dua-stem untuk mulai menyunting.",
+      mute: "M",
+      solo: "S",
+      gain: "Gain",
+      pan: "Pan",
+      offset: "Mulai",
+      remove: "Hapus",
+      viewWaveform: "Waveform",
+      viewSpectrogram: "Spektrogram",
+      viewSplit: "Gabung",
+      zoomIn: "Perbesar",
+      zoomOut: "Perkecil",
+      zoomFit: "Pas",
+      zoomSel: "Blok",
+      selectionLabel: "Seleksi",
+      historyLabel: "Riwayat",
+      meterTitle: "Meter output",
+      spectrumTitle: "Spektrum FFT",
+      corrLabel: "Fase",
+      clipLabel: "CLIP",
+      tabs: {
+        edit: "Sunting",
+        eq: "EQ & Filter",
+        dynamics: "Dinamika",
+        noise: "Derau & Ruang",
+        generate: "Generator",
+      },
+      actions: {
+        trim: "Potong luar",
+        cut: "Cut",
+        copy: "Salin",
+        paste: "Tempel",
+        duplicate: "Duplikat",
+        silence: "Bisukan",
+        fadeIn: "Fade masuk",
+        fadeOut: "Fade keluar",
+        reverse: "Balik arah",
+        invert: "Balik fase",
+        declip: "Perbaiki clip",
+        truncateSilence: "Pangkas diam",
+        applyEq: "Terapkan EQ",
+        applyHpf: "Terapkan HPF",
+        applyLpf: "Terapkan LPF",
+        applyDeHum: "Hapus dengung",
+        applyAmplify: "Terapkan gain",
+        applyPeakNorm: "Normalisasi peak",
+        applyLufsNorm: "Normalisasi LUFS",
+        applyComp: "Kompresor",
+        applyLimiter: "Limiter puncak",
+        applyGate: "Noise gate",
+        captureNoise: "Ambil profil derau",
+        applyNoise: "Kurangi derau",
+        applyWidth: "Atur lebar",
+        applyPan: "Atur pan",
+        swapChannels: "Tukar L/R",
+        applySpeed: "Ubah kecepatan",
+        generateTrack: "Buat track sinyal",
+      },
+      labels: {
+        curve: "Kurva",
+        preset: "Preset",
+        cutoffHz: "Cut-off Hz",
+        mainsHz: "Frekuensi listrik",
+        gainDb: "Gain dB",
+        targetDb: "Target dBFS",
+        removeDc: "Hapus DC offset",
+        targetLufs: "Target LUFS",
+        thresholdDb: "Ambang dB",
+        ratio: "Rasio",
+        attackMs: "Attack ms",
+        releaseMs: "Release ms",
+        makeupDb: "Makeup dB",
+        ceilingDb: "Batas dBFS",
+        holdMs: "Hold ms",
+        floorDb: "Lantai dB",
+        strength: "Reduksi",
+        widthPct: "Lebar stereo %",
+        speedFactor: "Faktor cepat",
+        signalType: "Jenis sinyal",
+        durationSec: "Durasi detik",
+        freqHz: "Frekuensi Hz",
+        ampDb: "Level dBFS",
+        exportFormat: "Format",
+        exportRate: "Sample rate",
+        exportName: "Nama file",
+        download: "Render & simpan",
+        close: "Tutup",
+        noiseReady: "Profil derau tersimpan.",
+        noiseMissing: "Blok bagian hening berderau lalu ambil profil terlebih dahulu.",
+      },
+      errors: {
+        micDenied: "Izin mikrofon ditolak. Aktifkan akses mikrofon pada pengaturan browser.",
+        micUnsupported: "Perekaman mikrofon tidak tersedia pada browser ini.",
+        fileTooLarge: "Ukuran file melebihi batas memori browser 250 MB.",
+        decodeFailed: "File audio gagal dibaca.",
+      },
     },
     controls: {
       themeLight: "Terang",
